@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google OAuth Test - VirtualFit</title>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        .status {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 5px;
+        }
+        .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+        .warning { background: #fff3cd; color: #856404; border: 1px solid #ffeaa7; }
+        pre {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            text-align: left;
+            overflow-x: auto;
+            margin: 20px 0;
+        }
+        .button {
+            background: #4285f4;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 10px;
+        }
+        .steps {
+            text-align: left;
+            margin: 20px 0;
+        }
+        .steps ol {
+            padding-left: 20px;
+        }
+        .steps li {
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Google OAuth Test for VirtualFit</h1>
+        
+        <div class="status info">
+            <strong>Instructions:</strong><br>
+            1. First create a NEW Google OAuth client in Google Cloud Console<br>
+            2. Replace YOUR_NEW_CLIENT_ID_HERE below with your actual client ID<br>
+            3. Upload this file to your Vercel domain<br>
+            4. Test the login button
+        </div>
+
+        <div class="steps">
+            <h3>📋 Step-by-Step Setup:</h3>
+            <ol>
+                <li><strong>Go to Google Cloud Console:</strong> https://console.cloud.google.com</li>
+                <li><strong>APIs & Services</strong> → <strong>Credentials</strong></li>
+                <li><strong>CREATE CREDENTIALS</strong> → <strong>OAuth 2.0 Client ID</strong></li>
+                <li><strong>Application type:</strong> Web application</li>
+                <li><strong>Name:</strong> VirtualFit Test</li>
+                <li><strong>Authorized JavaScript origins:</strong> https://fyp-project-sandy.vercel.app</li>
+                <li><strong>Authorized redirect URIs:</strong> https://fyp-project-sandy.vercel.app</li>
+                <li><strong>Copy the client ID</strong> and replace it below</li>
+            </ol>
+        </div>
+
+        <div class="status warning">
+            <strong>⚠️ IMPORTANT:</strong> Replace YOUR_NEW_CLIENT_ID_HERE with your actual Google Client ID
+        </div>
+
+        <!-- Google Sign-In Button Container -->
+        <div id="google-signin-container">
+            <h3>🧪 Test Google Sign-In:</h3>
+            
+            <!-- Google One Tap -->
+            <div id="g_id_onload"
+                 data-client_id="418212026693-9bqs4c27hgrctmfas15h8btr5pq11f5e.apps.googleusercontent.com"
+                 data-context="signin"
+                 data-ux_mode="popup"
+                 data-callback="handleCredentialResponse"
+                 data-auto_prompt="false">
+            </div>
+            
+            <!-- Google Sign-In Button -->
+            <div class="g_id_signin"
+                 data-type="standard"
+                 data-shape="rectangular"
+                 data-theme="outline"
+                 data-text="signin_with"
+                 data-size="large"
+                 data-logo_alignment="left">
+            </div>
+        </div>
+
+        <!-- Status Display -->
+        <div id="status-display">
+            <div class="status info">
+                <strong>Status:</strong> Waiting for Google sign-in...
+            </div>
+        </div>
+
+        <!-- Response Display -->
+        <div id="response-display" style="display: none;">
+            <h3>📊 Response Data:</h3>
+            <pre id="response-content"></pre>
+        </div>
+
+        <!-- Manual Test Button -->
+        <div style="margin: 30px 0;">
+            <h3>🔬 Manual Test (if button doesn't appear):</h3>
+            <button class="button" onclick="manualTest()">
+                Manual Google OAuth Test
+            </button>
+        </div>
+
+        <!-- Debug Information -->
+        <div id="debug-info">
+            <h3>🐛 Debug Information:</h3>
+            <div class="status info">
+                <strong>Current URL:</strong> <span id="current-url"></span><br>
+                <strong>Client ID in use:</strong> <span id="client-id-display"></span><br>
+                <strong>Google GSI loaded:</strong> <span id="gsi-status"></span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Replace this with your actual Google Client ID
+        const GOOGLE_CLIENT_ID = '418212026693-9bqs4c27hgrctmfas15h8btr5pq11f5e.apps.googleusercontent.com';
+        
+        // Update debug info
+        document.getElementById('current-url').textContent = window.location.href;
+        document.getElementById('client-id-display').textContent = GOOGLE_CLIENT_ID;
+        
+        // Check if Google GSI is loaded
+        function checkGSIStatus() {
+            const status = typeof google !== 'undefined' && google.accounts ? '✅ Loaded' : '❌ Not Loaded';
+            document.getElementById('gsi-status').textContent = status;
+        }
+        
+        // Check GSI status periodically
+        setInterval(checkGSIStatus, 1000);
+        
+        // Update status display
+        function updateStatus(message, type = 'info') {
+            const statusDiv = document.getElementById('status-display');
+            statusDiv.innerHTML = `<div class="status ${type}"><strong>Status:</strong> ${message}</div>`;
+        }
+        
+        // Handle Google credential response
+        function handleCredentialResponse(response) {
+            console.log('🔐 Google OAuth Response:', response);
+            
+            updateStatus('✅ Google sign-in successful!', 'success');
+            
+            // Display the response
+            const responseDiv = document.getElementById('response-display');
+            const responseContent = document.getElementById('response-content');
+            
+            responseDiv.style.display = 'block';
+            responseContent.textContent = JSON.stringify(response, null, 2);
+            
+            // Decode the JWT token (just for display)
+            try {
+                const payload = JSON.parse(atob(response.credential.split('.')[1]));
+                responseContent.textContent += '\n\n--- Decoded Payload ---\n' + JSON.stringify(payload, null, 2);
+                
+                updateStatus(`✅ Successfully signed in as: ${payload.email}`, 'success');
+            } catch (e) {
+                console.error('Error decoding token:', e);
+            }
+        }
+        
+        // Manual test function
+        function manualTest() {
+            if (GOOGLE_CLIENT_ID === '418212026693-9bqs4c27hgrctmfas15h8btr5pq11f5e.apps.googleusercontent.com') {
+                updateStatus('❌ Please replace YOUR_NEW_CLIENT_ID_HERE with your actual Google Client ID!', 'error');
+                return;
+            }
+            
+            if (typeof google === 'undefined') {
+                updateStatus('❌ Google GSI library not loaded. Check your internet connection.', 'error');
+                return;
+            }
+            
+            updateStatus('🔄 Starting manual Google OAuth test...', 'info');
+            
+            // Manual OAuth popup
+            google.accounts.oauth2.initTokenClient({
+                client_id: GOOGLE_CLIENT_ID,
+                scope: 'email profile',
+                callback: (response) => {
+                    console.log('Manual OAuth Response:', response);
+                    updateStatus('✅ Manual OAuth test successful!', 'success');
+                    
+                    const responseDiv = document.getElementById('response-display');
+                    const responseContent = document.getElementById('response-content');
+                    
+                    responseDiv.style.display = 'block';
+                    responseContent.textContent = 'Manual OAuth Response:\n' + JSON.stringify(response, null, 2);
+                }
+            }).requestAccessToken();
+        }
+        
+        // Error handling
+        window.addEventListener('error', function(e) {
+            console.error('Page Error:', e);
+            updateStatus(`❌ Error: ${e.message}`, 'error');
+        });
+        
+        // Check if client ID is set
+        if (GOOGLE_CLIENT_ID === '418212026693-9bqs4c27hgrctmfas15h8btr5pq11f5e.apps.googleusercontent.com') {
+            updateStatus('⚠️ Please replace YOUR_NEW_CLIENT_ID_HERE with your actual Google Client ID!', 'warning');
+        } else {
+            updateStatus('✅ Client ID configured. Waiting for Google sign-in...', 'info');
+        }
+    </script>
+</body>
+</html>
